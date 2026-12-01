@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#06070a"/>
+      <stop offset="55%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#06070a"/>
+    </linearGradient>
+    <linearGradient id="chrome" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="50%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect x="36" y="36" width="1128" height="558" rx="24" fill="none" stroke="url(#chrome)" stroke-width="3" opacity="0.75"/>
+  <text x="600" y="155" text-anchor="middle" font-family="monospace" font-size="22" letter-spacing="8" fill="#38bdf8">MEDELLÍN // PIQUES · DT · SNEAKERS // @LAGRASSACOL</text>
+  <text x="600" y="325" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="136" letter-spacing="6" fill="url(#chrome)">LA GRA$$A COL</text>
+  <text x="600" y="405" text-anchor="middle" font-family="sans-serif" font-size="30" font-weight="700" letter-spacing="4" fill="#f4f6fb">STREETWEAR &amp; ZAPATOS · EN TIENDA &amp; BAJO PEDIDO</text>
+  <rect x="365" y="455" width="470" height="66" rx="12" fill="#3b82f6"/>
+  <text x="600" y="497" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#ffffff">CATÁLOGO EN VIVO · CIERRE POR WHATSAPP</text>
+</svg>

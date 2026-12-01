@@ -1,0 +1,209 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-deep: #06070a;
+  --bg-surface: #0d1017;
+  --bg-card: #12151e;
+  --bg-elevated: #191d28;
+
+  /* Paleta modificable desde /admin (Default: Medallo Stunt — Azul Eléctrico + Cromo) */
+  --accent-primary: #3b82f6;
+  --accent-secondary: #38bdf8;
+  --text-on-primary: #ffffff;
+  --text-on-secondary: #09090b;
+
+  --text-main: #f4f6fb;
+  --text-muted: #9ca3af;
+}
+
+/* Contraste automático cuando el admin elige un fondo blanco o tonos claros */
+html[data-theme-mode='light'] body,
+html[data-theme-mode='light'] main,
+html[data-theme-mode='light'] header,
+html[data-theme-mode='light'] footer {
+  color: #09090b;
+}
+
+html[data-theme-mode='light'] .bg-\[\#12151e\],
+html[data-theme-mode='light'] .bg-\[\#0d1017\],
+html[data-theme-mode='light'] .bg-\[\#0a0d14\],
+html[data-theme-mode='light'] .bg-\[\#06070a\]\/95,
+html[data-theme-mode='light'] .bg-\[\#0d1017\]\/95 {
+  background-color: #ffffff !important;
+  color: #09090b !important;
+}
+
+html[data-theme-mode='light'] .text-white,
+html[data-theme-mode='light'] .text-zinc-100,
+html[data-theme-mode='light'] .text-zinc-200,
+html[data-theme-mode='light'] .text-zinc-300 {
+  color: #09090b !important;
+}
+
+html[data-theme-mode='light'] .text-zinc-400,
+html[data-theme-mode='light'] .text-zinc-500 {
+  color: #475569 !important;
+}
+
+html[data-theme-mode='light'] .border-white\/10,
+html[data-theme-mode='light'] .border-white\/15,
+html[data-theme-mode='light'] .border-white\/5 {
+  border-color: rgba(9, 9, 11, 0.14) !important;
+}
+
+/* Botones blancos en tema oscuro pasan a negro con letra blanca en tema claro */
+html[data-theme-mode='light'] button.bg-white,
+html[data-theme-mode='light'] a.bg-white {
+  background-color: #09090b !important;
+  color: #ffffff !important;
+}
+
+/* Botones con color principal SIEMPRE usan contraste calculado (negro o blanco) */
+html .bg-\[var\(--accent-primary\)\],
+html .bg-\[var\(--accent-primary\)\] *,
+html[data-theme-mode='light'] .bg-\[var\(--accent-primary\)\],
+html[data-theme-mode='light'] .bg-\[var\(--accent-primary\)\] * {
+  color: var(--text-on-primary) !important;
+}
+
+/* Mantener la Ruleta del Drop y overlays sobre fotos con estética oscura y letra blanca nítida */
+html[data-theme-mode='light'] .keep-dark-surface {
+  background-color: #0d1017 !important;
+  border-color: rgba(9, 9, 11, 0.2) !important;
+  color: #f4f6fb !important;
+}
+
+html[data-theme-mode='light'] .keep-dark-surface .bg-\[\#12151e\] {
+  background-color: #161b26 !important;
+  color: #f4f6fb !important;
+}
+
+html[data-theme-mode='light'] .keep-dark-surface .bg-\[\#06070a\] {
+  background-color: #06070a !important;
+}
+
+html[data-theme-mode='light'] .keep-dark-surface .text-white,
+html[data-theme-mode='light'] .keep-dark-surface .text-zinc-200,
+html[data-theme-mode='light'] .keep-dark-surface .text-zinc-300 {
+  color: #ffffff !important;
+}
+
+html[data-theme-mode='light'] .keep-dark-surface .text-zinc-400 {
+  color: #a1a1aa !important;
+}
+
+html[data-theme-mode='light'] .keep-dark-surface button.bg-white {
+  background-color: #ffffff !important;
+  color: #09090b !important;
+}
+
+html[data-theme-mode='light'] .keep-dark-text-white,
+html[data-theme-mode='light'] .keep-dark-text-white * {
+  color: #ffffff !important;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-deep);
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--bg-deep);
+  color: var(--text-main);
+  font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: hidden;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Fondo urbano asfalto + brillo azul eléctrico liviano (sin blur pesado) */
+.hero-street-bg {
+  background-image:
+    radial-gradient(circle at 80% 12%, color-mix(in srgb, var(--accent-primary) 22%, transparent), transparent 46%),
+    radial-gradient(circle at 15% 86%, color-mix(in srgb, var(--accent-secondary) 14%, transparent), transparent 42%),
+    linear-gradient(180deg, var(--bg-deep) 0%, #0a0d14 100%);
+}
+
+/* Movimiento cinematográfico liviano solo con transform (GPU) para el banner de motos */
+.moto-banner-motion {
+  animation: motoKenBurns 14s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes motoKenBurns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(-1.2%, -1%, 0);
+  }
+}
+
+/* Ticker vertical para los laterales animados (100% transform GPU) */
+.lateral-ticker {
+  animation: lateralScroll 18s linear infinite;
+  will-change: transform;
+}
+
+@keyframes lateralScroll {
+  0% {
+    transform: translateY(0%);
+  }
+  100% {
+    transform: translateY(-50%);
+  }
+}
+
+/* Skeleton liviano */
+.skeleton-dark {
+  background: linear-gradient(90deg, #12151e 25%, #1e2433 50%, #12151e 75%);
+  background-size: 200% 100%;
+  animation: shimmerDark 1.6s infinite linear;
+}
+
+@keyframes shimmerDark {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-deep);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #252b3b;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-primary);
+}
+
+::selection {
+  background: var(--accent-primary);
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .skeleton-dark,
+  .moto-banner-motion,
+  .lateral-ticker {
+    animation: none;
+  }
+}
