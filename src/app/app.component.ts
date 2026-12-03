@@ -21,6 +21,19 @@ function checkAdminPath(): boolean {
         <div class="flex min-h-screen items-center justify-center bg-[#070709] font-mono text-xs uppercase tracking-widest text-[#ffd166]">
           CARGANDO PANEL ADMIN...
         </div>
+      } @error {
+        <div class="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#070709] px-4 text-center font-mono text-xs text-zinc-200">
+          <p class="uppercase tracking-widest text-[var(--accent-secondary)]">
+            Se publicó una nueva versión del panel.
+          </p>
+          <button
+            type="button"
+            (click)="reloadPage()"
+            class="rounded-lg bg-[var(--accent-primary)] px-5 py-2.5 font-bold uppercase tracking-wider text-white"
+          >
+            RECARGAR APLICACIÓN
+          </button>
+        </div>
       }
     } @else {
       <app-storefront />
@@ -53,6 +66,12 @@ export class AppComponent implements OnDestroy {
       window.history.pushState({}, '', '/');
     }
     this.isAdminRoute.set(false);
+  }
+
+  reloadPage(): void {
+    if (typeof window !== 'undefined') {
+      window.location.reload();
+    }
   }
 
   ngOnDestroy(): void {
