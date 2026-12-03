@@ -232,7 +232,7 @@ export class AdminShellComponent implements OnInit {
     { id: 'PRECIOS', label: '💰 MOTOR DE PRECIOS' },
     { id: 'CAJA', label: '📊 ESTUDIO DE CAJA' },
     { id: 'CRM', label: '👥 CRM CLIENTES' },
-    { id: 'PROVEEDORES', label: '🤝 PROVEEDORES & EXCEL' },
+    { id: 'PROVEEDORES', label: '📥 IMPORTACIÓN MASIVA' },
     { id: 'APARIENCIA', label: '🎨 APARIENCIA & BANNER' }
   ];
 

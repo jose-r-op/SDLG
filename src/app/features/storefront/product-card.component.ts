@@ -1,4 +1,4 @@
-﻿import { ChangeDetectionStrategy, Component, OnDestroy, computed, inject, input, signal } from '@angular/core';
+﻿import { ChangeDetectionStrategy, Component, OnDestroy, computed, inject, input, output, signal } from '@angular/core';
 import { BRAND_CONFIG } from '../../core/config/brand.config';
 import { Product } from '../../core/models/product.model';
 import { PricePipe } from '../../core/pipes/price.pipe';
@@ -19,8 +19,13 @@ import { CartService } from '../../core/services/cart.service';
         ? 'border-[var(--accent-secondary)] ring-2 ring-[var(--accent-primary)]/50'
         : 'border-white/10 hover:border-[var(--accent-primary)]/70'"
     >
-      <!-- Imagen clara de prenda -->
-      <div class="relative aspect-[3/4] w-full overflow-hidden bg-[#0a0a0d]">
+      <!-- Imagen clara de prenda (clic para ampliar y ver detalle completo) -->
+      <button
+        type="button"
+        (click)="inspectDetail.emit(p)"
+        [attr.aria-label]="'Ver imagen ampliada y detalles de ' + p.name"
+        class="relative block aspect-[3/4] w-full cursor-zoom-in overflow-hidden bg-[#0a0a0d] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+      >
         @if (!imageLoaded()) {
           <div class="skeleton-dark absolute inset-0" aria-hidden="true"></div>
         }
@@ -68,7 +73,17 @@ import { CartService } from '../../core/services/cart.service';
             {{ p.badge }}
           </span>
         }
-      </div>
+
+        <span
+          class="keep-dark-surface absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/75 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-white opacity-85 transition-opacity group-hover:opacity-100"
+        >
+          <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path stroke-linecap="round" d="m20 20-3.5-3.5M11 8v6M8 11h6" />
+          </svg>
+          <span class="hidden sm:inline">VER</span>
+        </span>
+      </button>
 
       <!-- Info directa de barrio -->
       <div class="flex flex-1 flex-col gap-2 p-3 sm:p-4">
@@ -174,6 +189,8 @@ export class ProductCardComponent implements OnDestroy {
   readonly priority = input(false);
   /** Resalta brevemente la tarjeta cuando el cliente salta desde la ruleta. */
   readonly highlighted = input(false);
+  /** Abre el modal con imagen ampliada y detalle completo de la prenda. */
+  readonly inspectDetail = output<Product>();
 
   private readonly chosenSize = signal<string | null>(null);
 

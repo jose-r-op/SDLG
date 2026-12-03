@@ -625,6 +625,70 @@ export class AdminDataService {
     }
   }
 
+  async updateSupplier(id: number, payload: SupplierPayload): Promise<Supplier | null> {
+    this.error.set(null);
+    try {
+      const normalizedCategories = payload.suppliedCategories.length ? payload.suppliedCategories : ['GENERAL'];
+      if (this.auth.isDemoMode()) {
+        let updated: Supplier | null = null;
+        this.suppliers.update((list) =>
+          list.map((s) => {
+            if (s.id !== id) return s;
+            updated = {
+              ...s,
+              name: payload.name.trim().toUpperCase(),
+              city: payload.city.trim() || 'Medellín',
+              contactPhone: payload.contactPhone?.trim() || undefined,
+              reliabilityPct: Math.min(100, Math.max(0, payload.reliabilityPct)),
+              qualityRating: Math.min(5, Math.max(1, payload.qualityRating || 4.2)),
+              suppliedCategories: normalizedCategories,
+              leadTimeDays: Math.max(0, payload.leadTimeDays),
+              shippingCost: Math.max(0, payload.shippingCost),
+              minOrderUnits: Math.max(1, payload.minOrderUnits),
+              priceFactor: payload.priceFactor > 0 ? payload.priceFactor : 1,
+              specialty: payload.specialty?.trim() || undefined,
+              notes: payload.notes?.trim() || undefined
+            };
+            return updated;
+          })
+        );
+        this.saveDemo(DEMO_SUPPLIERS_KEY, this.suppliers());
+        if (updated) this.notify(`Proveedor "${(updated as Supplier).name}" actualizado.`);
+        return updated;
+      }
+
+      const client = await this.auth.getAuthenticatedClient();
+      const { data, error } = await client
+        .from('suppliers')
+        .update({
+          name: payload.name.trim().toUpperCase(),
+          city: payload.city.trim() || 'Medellín',
+          contact_phone: payload.contactPhone?.trim() || null,
+          reliability_pct: payload.reliabilityPct,
+          quality_rating: payload.qualityRating,
+          supplied_categories: normalizedCategories.join(', '),
+          lead_time_days: payload.leadTimeDays,
+          shipping_cost: payload.shippingCost,
+          min_order_units: payload.minOrderUnits,
+          price_factor: payload.priceFactor,
+          specialty: payload.specialty?.trim() || null,
+          notes: payload.notes?.trim() || null
+        })
+        .eq('id', id)
+        .select('*')
+        .single();
+      if (error) throw error;
+      const updated = mapSupplierRow(data as SupplierRow);
+      this.suppliers.update((list) => list.map((s) => (s.id === id ? updated : s)));
+      this.notify(`Proveedor "${updated.name}" actualizado.`);
+      return updated;
+    } catch (err) {
+      console.error('[AdminDataService] Error actualizando proveedor', err);
+      this.error.set('No se pudo actualizar el proveedor.');
+      return null;
+    }
+  }
+
   async deleteSupplier(id: number): Promise<boolean> {
     this.error.set(null);
     try {

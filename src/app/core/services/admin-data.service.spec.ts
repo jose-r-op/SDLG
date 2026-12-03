@@ -80,6 +80,51 @@ describe('AdminDataService (Demo mode)', () => {
     expect(updatedCustomer.ordersCount).toBe(prevOrders + 1);
   });
 
+  it('creates, updates and deletes a supplier in demo mode', async () => {
+    const initialCount = service.suppliers().length;
+    const created = await service.createSupplier({
+      name: 'BODEGA MEDALLO TEST',
+      city: 'Medellín',
+      contactPhone: '573001112233',
+      reliabilityPct: 92,
+      qualityRating: 4.8,
+      suppliedCategories: ['ZAPATOS', 'GORRAS'],
+      leadTimeDays: 1,
+      shippingCost: 12000,
+      minOrderUnits: 6,
+      priceFactor: 0.95,
+      specialty: 'Sneakers 1.1',
+      notes: null
+    });
+
+    expect(created).not.toBeNull();
+    expect(service.suppliers().length).toBe(initialCount + 1);
+
+    const updated = await service.updateSupplier(created!.id, {
+      name: 'BODEGA MEDALLO PRO',
+      city: 'Envigado',
+      contactPhone: '573001112233',
+      reliabilityPct: 96,
+      qualityRating: 4.9,
+      suppliedCategories: ['ZAPATOS', 'SUDADERAS', 'HOODIES'],
+      leadTimeDays: 2,
+      shippingCost: 10000,
+      minOrderUnits: 4,
+      priceFactor: 0.92,
+      specialty: 'Full calidad',
+      notes: null
+    });
+
+    expect(updated).not.toBeNull();
+    expect(updated?.name).toBe('BODEGA MEDALLO PRO');
+    expect(updated?.city).toBe('Envigado');
+    expect(updated?.suppliedCategories).toEqual(['ZAPATOS', 'SUDADERAS', 'HOODIES']);
+
+    const deleted = await service.deleteSupplier(created!.id);
+    expect(deleted).toBeTrue();
+    expect(service.suppliers().length).toBe(initialCount);
+  });
+
   it('validates immutable app_metadata admin role check strictly', () => {
     expect(auth.hasAdminRole({ role: 'admin' })).toBeTrue();
     expect(auth.hasAdminRole({ role: 'customer' })).toBeFalse();

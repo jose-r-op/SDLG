@@ -51,7 +51,7 @@ export const BRAND_CONFIG = {
     { symbol: '♛', label: 'CIERRE POR WPP' }
   ] as readonly BrandPillar[],
   catalog: {
-    eyebrow: '// CATÁLOGO EN VIVO',
+    eyebrow: '// DROP OFICIAL',
     title: 'PRENDAS & ZAPATOS DEL DROP',
     searchPlaceholder: 'BUSCAR TENIS, GORRA, HOODIE, CAMISETA...',
     demoNotice:

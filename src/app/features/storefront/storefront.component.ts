@@ -8,6 +8,7 @@ import { WhatsappService } from '../../core/services/whatsapp.service';
 import { ProductCardSkeletonComponent } from '../../shared/components/skeletons/product-card-skeleton.component';
 import { CasinoSlotCarouselComponent } from './casino-slot-carousel.component';
 import { ProductCardComponent } from './product-card.component';
+import { ProductDetailModalComponent } from './product-detail-modal.component';
 
 const ALL = BRAND_CONFIG.stockLabels.all;
 type StockFilter = 'TODOS' | StockType;
@@ -19,7 +20,7 @@ function normalize(text: string): string {
 @Component({
   selector: 'app-storefront',
   standalone: true,
-  imports: [CasinoSlotCarouselComponent, ProductCardComponent, ProductCardSkeletonComponent],
+  imports: [CasinoSlotCarouselComponent, ProductCardComponent, ProductCardSkeletonComponent, ProductDetailModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Laterales animados con colores propios independientes del tema principal -->
@@ -33,6 +34,8 @@ function normalize(text: string): string {
           [src]="theme.config().lateralImageUrl"
           alt=""
           loading="lazy"
+          width="160"
+          height="900"
           class="h-full w-full object-cover opacity-30"
         />
         <div
@@ -59,6 +62,8 @@ function normalize(text: string): string {
           [src]="theme.config().lateralImageUrl"
           alt=""
           loading="lazy"
+          width="160"
+          height="900"
           class="h-full w-full -scale-x-100 object-cover opacity-30"
         />
         <div
@@ -110,15 +115,8 @@ function normalize(text: string): string {
           </a>
         </nav>
 
-        <!-- Estado inventario + Carrito -->
+        <!-- Carrito -->
         <div class="flex items-center gap-2">
-          @if (store.realtimeState() === 'live') {
-            <span class="hidden items-center gap-1.5 rounded-full border border-sky-400/35 bg-sky-500/10 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-sky-300 sm:inline-flex">
-              <span class="h-1.5 w-1.5 rounded-full bg-sky-400"></span>
-              EN VIVO
-            </span>
-          }
-
           <button
             type="button"
             (click)="cart.open()"
@@ -167,6 +165,8 @@ function normalize(text: string): string {
                   alt="LA GRA$$A COL — Stunt y calle Medellín"
                   loading="eager"
                   fetchpriority="high"
+                  width="1280"
+                  height="420"
                   class="moto-banner-motion h-full w-full object-cover opacity-50"
                 />
               }
@@ -372,6 +372,7 @@ function normalize(text: string): string {
                 [product]="product"
                 [priority]="idx < 2"
                 [highlighted]="highlightedProductId() === product.id"
+                (inspectDetail)="inspectedProduct.set($event)"
               />
             }
           </div>
@@ -414,7 +415,7 @@ function normalize(text: string): string {
             <h4 class="font-mono text-xs font-bold uppercase tracking-widest text-white">// SECCIONES</h4>
             <ul class="mt-3 space-y-2 font-mono text-xs">
               <li><a href="#ruleta" class="transition-colors hover:text-[var(--accent-secondary)]">RULETA DEL DROP</a></li>
-              <li><a href="#catalogo" class="transition-colors hover:text-white">CATÁLOGO EN VIVO</a></li>
+              <li><a href="#catalogo" class="transition-colors hover:text-white">CATÁLOGO</a></li>
               <li><a href="#manifiesto" class="transition-colors hover:text-white">MANIFIESTO</a></li>
             </ul>
           </div>
@@ -448,6 +449,13 @@ function normalize(text: string): string {
         </div>
       </div>
     </footer>
+
+    <!-- Modal de vista ampliada y detalle completo de prenda -->
+    <app-product-detail-modal
+      [product]="inspectedProduct()"
+      (closed)="inspectedProduct.set(null)"
+      (openCart)="cart.open()"
+    />
   `
 })
 export class StorefrontComponent implements OnInit, OnDestroy {
@@ -469,6 +477,7 @@ export class StorefrontComponent implements OnInit, OnDestroy {
   readonly selectedCategory = signal<string>(ALL);
   readonly selectedStock = signal<StockFilter>('TODOS');
   readonly highlightedProductId = signal<number | null>(null);
+  readonly inspectedProduct = signal<Product | null>(null);
 
   private highlightTimer: ReturnType<typeof setTimeout> | undefined;
 
