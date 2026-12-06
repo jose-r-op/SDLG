@@ -45,8 +45,8 @@
   --bg-card: #12151e;
   --bg-elevated: #191d28;
 
-  /* Paleta modificable desde /admin (Default: Medallo Stunt — Azul Eléctrico + Cromo) */
-  --accent-primary: #3b82f6;
+  /* Paleta modificable desde /admin (Default: Medallo Stunt — Azul Eléctrico AA + Cromo) */
+  --accent-primary: #2563eb;
   --accent-secondary: #38bdf8;
   --text-on-primary: #ffffff;
   --text-on-secondary: #09090b;

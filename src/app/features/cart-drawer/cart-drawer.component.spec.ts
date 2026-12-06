@@ -53,12 +53,34 @@ describe('CartDrawerComponent', () => {
 
     const c = fixture.componentInstance;
     c.form.controls.customerName.setValue('Carlos');
-    c.submit();
+    void c.submit();
+    resolveFetch([DEMO_PRODUCTS[0]]);
+    tick();
 
     expect(openOrder).toHaveBeenCalledTimes(1);
     const [order] = openOrder.calls.mostRecent().args;
     expect(order.deliveryMode).toBe('RECOGER_EN_TIENDA');
     expect(c.orderSent()).toBeTrue();
+  }));
+
+  it('blocks WhatsApp checkout and shows notice when item sells out right before submit', fakeAsync(() => {
+    cart.addItem(DEMO_PRODUCTS[0], 'M', 1);
+    cart.open();
+    resolveFetch([DEMO_PRODUCTS[0]]);
+    tick();
+    fixture.detectChanges();
+
+    const c = fixture.componentInstance;
+    c.form.controls.customerName.setValue('Carlos');
+    void c.submit();
+    // En la revalidación previa al envío ya no viene disponible
+    resolveFetch([]);
+    tick();
+    fixture.detectChanges();
+
+    expect(openOrder).not.toHaveBeenCalled();
+    expect(c.orderSent()).toBeFalse();
+    expect(cart.removedNotice().length).toBeGreaterThan(0);
   }));
 
   it('requires address only when DOMICILIO is selected and applies exclusive invalid border class', fakeAsync(() => {

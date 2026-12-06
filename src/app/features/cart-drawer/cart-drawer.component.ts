@@ -390,10 +390,16 @@ export class CartDrawerComponent implements OnDestroy {
     return c.invalid && (c.touched || this.submitted());
   }
 
-  submit(): void {
+  async submit(): Promise<void> {
     this.submitted.set(true);
     this.form.markAllAsTouched();
     if (this.form.invalid || this.cart.isEmpty() || this.cart.isCartLoading()) return;
+
+    await this.cart.refreshFromServer();
+    if (this.cart.isEmpty() || this.cart.removedNotice().length > 0) {
+      return;
+    }
+
     const order = this.buildOrderPayload();
     this.whatsapp.openOrder(order, this.cart.items(), this.cart.total());
     this.orderSent.set(true);

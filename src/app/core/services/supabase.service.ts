@@ -8,6 +8,9 @@ import { Product, ProductRow, mapProductRow } from '../models/product.model';
 export const PRODUCT_COLUMNS =
   'id, name, description, price, stock_quantity, category, sizes, image_url, available, featured, stock_type, delivery_time, badge, tagline, symbol, brand_name, quality_label, created_at';
 
+export const CATALOG_PAGE_SIZE = 24;
+export const REVALIDATE_COOLDOWN_MS = 60_000;
+
 /** Clave compartida en modo demo local para sincronizar `/admin` <-> tienda pública entre pestañas. */
 export const DEMO_PRODUCTS_STORAGE_KEY = 'lagrassa_admin_products_v5';
 
@@ -52,6 +55,8 @@ function sortProducts(list: Product[]): Product[] {
 export class SupabaseService implements OnDestroy {
   readonly products = signal<Product[]>([]);
   readonly isLoading = signal(true);
+  readonly isLoadingMore = signal(false);
+  readonly hasMore = signal(false);
   readonly error = signal<string | null>(null);
   readonly usingDemoData = signal(!isSupabaseConfigured());
   readonly realtimeState = signal<RealtimeSyncState>(isSupabaseConfigured() ? 'idle' : 'demo');
@@ -62,11 +67,17 @@ export class SupabaseService implements OnDestroy {
   private clientPromise: Promise<SupabaseClient> | null = null;
   private realtimeChannel: RealtimeChannel | null = null;
   private loadSeq = 0;
+  private currentPage = 0;
+  private lastFetchAt = 0;
   private visibilityAttached = false;
   private demoStorageAttached = false;
 
   private readonly onVisibilityChange = (): void => {
-    if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+    if (
+      typeof document !== 'undefined' &&
+      document.visibilityState === 'visible' &&
+      Date.now() - this.lastFetchAt >= REVALIDATE_COOLDOWN_MS
+    ) {
       void this.revalidateProducts();
     }
   };
@@ -90,14 +101,19 @@ export class SupabaseService implements OnDestroy {
     return this.clientPromise;
   }
 
-  /** Carga inicial del catálogo (destacados primero, luego más recientes). */
+  /** Carga inicial paginada del catálogo (destacados primero, luego más recientes). */
   async loadProducts(): Promise<void> {
     const seq = ++this.loadSeq;
     this.isLoading.set(true);
     this.error.set(null);
+    this.currentPage = 0;
     try {
-      const list = await this.fetchCatalogList(true);
-      if (seq === this.loadSeq) this.products.set(list);
+      const { items, hasMore } = await this.fetchCatalogRange(0, CATALOG_PAGE_SIZE - 1, true);
+      if (seq === this.loadSeq) {
+        this.products.set(items);
+        this.hasMore.set(hasMore);
+        this.lastFetchAt = Date.now();
+      }
     } catch (err) {
       console.error('[SupabaseService] Error cargando productos', err);
       if (seq === this.loadSeq) {
@@ -108,25 +124,60 @@ export class SupabaseService implements OnDestroy {
     }
   }
 
-  /** Revalidación silenciosa al recuperar foco de pestaña (sin parpadear skeletons). */
+  /** Carga la siguiente página del catálogo (.range) sin duplicar productos. */
+  async loadMoreProducts(): Promise<void> {
+    if (this.isLoading() || this.isLoadingMore() || !this.hasMore()) return;
+    const seq = this.loadSeq;
+    const nextPage = this.currentPage + 1;
+    const from = nextPage * CATALOG_PAGE_SIZE;
+    const to = from + CATALOG_PAGE_SIZE - 1;
+    this.isLoadingMore.set(true);
+    try {
+      const { items, hasMore } = await this.fetchCatalogRange(from, to, false);
+      if (seq !== this.loadSeq) return;
+      this.currentPage = nextPage;
+      this.hasMore.set(hasMore);
+      const existingIds = new Set(this.products().map((p) => p.id));
+      const merged = [...this.products(), ...items.filter((p) => !existingIds.has(p.id))];
+      this.products.set(sortProducts(merged));
+      this.lastFetchAt = Date.now();
+    } catch (err) {
+      console.warn('[SupabaseService] Error cargando más prendas', err);
+    } finally {
+      this.isLoadingMore.set(false);
+    }
+  }
+
+  /** Revalidación silenciosa con cooldown (máx. 1 cada 60s) al recuperar foco de pestaña. */
   async revalidateProducts(): Promise<void> {
     if (this.usingDemoData()) {
-      this.products.set(sortProducts(readDemoCatalog().filter((p) => p.available)));
+      const maxIndex = Math.max(CATALOG_PAGE_SIZE - 1, (this.currentPage + 1) * CATALOG_PAGE_SIZE - 1);
+      const { items, hasMore } = await this.fetchCatalogRange(0, maxIndex, false);
+      this.products.set(items);
+      this.hasMore.set(hasMore);
+      this.lastFetchAt = Date.now();
       return;
     }
     const seq = ++this.loadSeq;
+    const maxIndex = Math.max(CATALOG_PAGE_SIZE - 1, (this.currentPage + 1) * CATALOG_PAGE_SIZE - 1);
     try {
-      const list = await this.fetchCatalogList(false);
+      const { items, hasMore } = await this.fetchCatalogRange(0, maxIndex, false);
       if (seq === this.loadSeq) {
-        this.products.set(list);
+        this.products.set(items);
+        this.hasMore.set(hasMore);
         this.error.set(null);
+        this.lastFetchAt = Date.now();
       }
     } catch (err) {
       console.warn('[SupabaseService] Error revalidando catálogo en segundo plano', err);
     }
   }
 
-  /** Inicia suscripción Realtime (`INSERT`, `UPDATE`, `DELETE`) y revalidación en `visibilitychange`. */
+  /**
+   * Activa sincronización liviana apta para picos de 2.000+ usuarios concurrentes:
+   * - No abre WebSockets Realtime por visitante anónimo (evita saturar el límite de conexiones de Supabase Free).
+   * - Usa revalidación con cooldown de 60s al volver a la pestaña y validación puntual al abrir el carrito.
+   */
   async startRealtimeSync(): Promise<void> {
     this.attachVisibilityListener();
     if (this.usingDemoData()) {
@@ -134,35 +185,10 @@ export class SupabaseService implements OnDestroy {
       this.realtimeState.set('demo');
       return;
     }
-    if (this.realtimeChannel) return;
-
-    try {
-      const client = await this.getClient();
-      const channel = client
-        .channel('lagrassa-products-realtime')
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'products' },
-          (payload: RealtimePostgresChangesPayload<ProductRow>) => {
-            this.applyRealtimePayload(payload);
-          }
-        )
-        .subscribe((status) => {
-          if (status === 'SUBSCRIBED') {
-            this.realtimeState.set('live');
-          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-            this.realtimeState.set('reconnecting');
-          }
-        });
-
-      this.realtimeChannel = channel;
-    } catch (err) {
-      console.error('[SupabaseService] Error iniciando Realtime', err);
-      this.realtimeState.set('reconnecting');
-    }
+    this.realtimeState.set('idle');
   }
 
-  /** Aplica cambios incrementales de `postgres_changes` al signal del catálogo. */
+  /** Aplica cambios incrementales si se usan actualizaciones manuales o eventos de tabla. */
   applyRealtimePayload(payload: {
     eventType: 'INSERT' | 'UPDATE' | 'DELETE' | string;
     new?: Partial<ProductRow> | Record<string, unknown>;
@@ -212,11 +238,47 @@ export class SupabaseService implements OnDestroy {
         .from('products')
         .select(PRODUCT_COLUMNS)
         .in('id', unique)
-        .eq('available', true);
+        .eq('available', true)
+        .limit(unique.length);
       if (error) throw error;
       return ((data ?? []) as ProductRow[]).map(mapProductRow);
     } catch (err) {
       console.error('[SupabaseService] Error verificando disponibilidad', err);
+      return null;
+    }
+  }
+
+  /**
+   * Reserva stock de forma atómica en PostgreSQL (`FOR UPDATE`) calculando precios reales en servidor.
+   * Útil si se activa la confirmación de pedido con descuento automático de inventario.
+   */
+  async reserveOrderAtomic(payload: {
+    customerName: string;
+    deliveryMode: string;
+    address: string;
+    notes: string;
+    items: ReadonlyArray<{ productId: number; size: string; quantity: number }>;
+  }): Promise<{ orderCode: string; total: number } | null> {
+    if (this.usingDemoData()) return null;
+    try {
+      const client = await this.getClient();
+      const { data, error } = await client.rpc('create_whatsapp_order', {
+        p_customer_name: payload.customerName,
+        p_delivery_mode: payload.deliveryMode,
+        p_address: payload.address,
+        p_notes: payload.notes,
+        p_items: payload.items.map((i) => ({
+          product_id: i.productId,
+          size: i.size,
+          quantity: i.quantity
+        }))
+      });
+      if (error || !data) throw error;
+      const res = data as { order_code?: string; total?: number };
+      if (!res.order_code) return null;
+      return { orderCode: res.order_code, total: Number(res.total) || 0 };
+    } catch (err) {
+      console.warn('[SupabaseService] No se pudo registrar reserva atómica', err);
       return null;
     }
   }
@@ -240,10 +302,17 @@ export class SupabaseService implements OnDestroy {
     void this.stopRealtimeSync();
   }
 
-  private async fetchCatalogList(withDemoDelay: boolean): Promise<Product[]> {
+  private async fetchCatalogRange(
+    from: number,
+    to: number,
+    withDemoDelay: boolean
+  ): Promise<{ items: Product[]; hasMore: boolean }> {
+    const requestedCount = to - from + 1;
     if (this.usingDemoData()) {
       if (withDemoDelay) await this.delay(this.demoDelayMs);
-      return sortProducts(readDemoCatalog().filter((p) => p.available));
+      const all = sortProducts(readDemoCatalog().filter((p) => p.available));
+      const slice = all.slice(from, to + 1);
+      return { items: slice, hasMore: to + 1 < all.length };
     }
     const client = await this.getClient();
     const { data, error } = await client
@@ -251,9 +320,11 @@ export class SupabaseService implements OnDestroy {
       .select(PRODUCT_COLUMNS)
       .eq('available', true)
       .order('featured', { ascending: false })
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .range(from, to);
     if (error) throw error;
-    return sortProducts(((data ?? []) as ProductRow[]).map(mapProductRow));
+    const rows = ((data ?? []) as ProductRow[]).map(mapProductRow);
+    return { items: sortProducts(rows), hasMore: rows.length === requestedCount };
   }
 
   private attachVisibilityListener(): void {

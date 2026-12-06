@@ -134,8 +134,8 @@ const FALLBACK_SYMBOLS = ['$$', '777', '🎲', '♛'] as const;
                       <img
                         [src]="item.imageUrl"
                         [alt]="item.name"
-                        loading="eager"
-                        fetchpriority="high"
+                        [attr.loading]="idx < 2 ? 'eager' : 'lazy'"
+                        [attr.fetchpriority]="idx === 0 ? 'high' : 'auto'"
                         decoding="async"
                         width="320"
                         height="426"

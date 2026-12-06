@@ -21,6 +21,7 @@ function isValidItem(value: unknown): value is CartItem {
     typeof p.name === 'string' &&
     typeof p.price === 'number' &&
     Number.isFinite(p.price) &&
+    p.price >= 0 &&
     typeof p.imageUrl === 'string'
   );
 }
@@ -42,7 +43,13 @@ export class CartService {
   readonly addPulse = signal(0);
 
   readonly totalItems = computed(() => this._items().reduce((acc, i) => acc + i.quantity, 0));
-  readonly total = computed(() => this._items().reduce((acc, i) => acc + i.product.price * i.quantity, 0));
+  readonly total = computed(() => {
+    const totalCents = this._items().reduce(
+      (acc, i) => acc + Math.round(i.product.price * 100) * i.quantity,
+      0
+    );
+    return totalCents / 100;
+  });
   readonly isEmpty = computed(() => this._items().length === 0);
 
   private refreshSeq = 0;
@@ -56,7 +63,7 @@ export class CartService {
   }
 
   subtotal(item: CartItem): number {
-    return item.product.price * item.quantity;
+    return (Math.round(item.product.price * 100) * item.quantity) / 100;
   }
 
   addItem(product: Product, size: string, qty = 1): void {
@@ -119,14 +126,15 @@ export class CartService {
    * Valida con Supabase tanto `product.available === true` COMO `product.sizes.includes(item.selectedSize)`.
    * Si una prenda o talla se agotó, se retira y se informa claramente al cliente.
    */
-  async refreshFromServer(): Promise<void> {
+  async refreshFromServer(): Promise<boolean> {
     const ids = this._items().map((i) => i.product.id);
-    if (!ids.length) return;
+    if (!ids.length) return true;
     const seq = ++this.refreshSeq;
     this.isCartLoading.set(true);
     try {
       const fresh = await this.supabase.fetchAvailableByIds(ids);
-      if (fresh === null || seq !== this.refreshSeq) return;
+      if (fresh === null) return false;
+      if (seq !== this.refreshSeq) return true;
       const byId = new Map(fresh.map((p) => [p.id, p]));
       const removed: string[] = [];
       const next: CartItem[] = [];
@@ -153,6 +161,7 @@ export class CartService {
 
       this.commit(next);
       this.removedNotice.set(removed);
+      return true;
     } finally {
       if (seq === this.refreshSeq) this.isCartLoading.set(false);
     }

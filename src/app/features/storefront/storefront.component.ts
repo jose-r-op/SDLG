@@ -170,7 +170,7 @@ function normalize(text: string): string {
                   class="moto-banner-motion h-full w-full object-cover opacity-50"
                 />
               }
-              <div class="absolute inset-0 bg-gradient-to-t from-[#06070a] via-[#06070a]/55 to-transparent"></div>
+              <div class="absolute inset-0 bg-gradient-to-t from-[#06070a] via-[#06070a]/75 to-black/25"></div>
               <div class="keep-dark-text-white absolute inset-0 flex flex-col items-center justify-end px-4 pb-5 text-center sm:pb-7">
                 <div
                   class="mb-2 inline-flex items-center gap-2 rounded-full border bg-[#06070a]/85 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-100"
@@ -255,9 +255,9 @@ function normalize(text: string): string {
               [value]="search()"
               (input)="search.set($any($event.target).value)"
               [placeholder]="brand.catalog.searchPlaceholder"
-              class="w-full rounded-lg border border-white/15 bg-[#12151e] px-3.5 py-2.5 pl-9 font-mono text-xs tracking-wider text-white placeholder-zinc-500 focus:border-[var(--accent-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-primary)]"
+              class="w-full rounded-lg border border-white/15 bg-[#12151e] px-3.5 py-2.5 pl-9 font-mono text-xs tracking-wider text-white placeholder-zinc-400 focus:border-[var(--accent-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-primary)]"
             />
-            <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="11" cy="11" r="7" />
               <path d="m20 20-3.5-3.5" stroke-linecap="round" />
             </svg>
@@ -376,6 +376,19 @@ function normalize(text: string): string {
               />
             }
           </div>
+
+          @if (store.hasMore()) {
+            <div class="mt-8 flex justify-center">
+              <button
+                type="button"
+                (click)="store.loadMoreProducts()"
+                [disabled]="store.isLoadingMore()"
+                class="rounded-xl border border-white/20 bg-[#12151e] px-6 py-3 font-mono text-xs font-bold uppercase tracking-widest text-white transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--accent-primary)] disabled:opacity-50"
+              >
+                {{ store.isLoadingMore() ? 'CARGANDO MÁS PRENDAS...' : 'VER MÁS PRENDAS DEL DROP' }}
+              </button>
+            </div>
+          }
         }
       </section>
 
@@ -438,14 +451,14 @@ function normalize(text: string): string {
                   {{ brand.heroCtaWhatsapp }}
                 </a>
               </li>
-              <li class="text-zinc-500">{{ brand.footer.shippingNote }}</li>
+              <li class="text-zinc-400">{{ brand.footer.shippingNote }}</li>
             </ul>
           </div>
         </div>
 
         <div class="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 font-mono text-[11px] sm:flex-row">
           <p>© {{ year }} {{ brand.name }} · {{ brand.city }}.</p>
-          <p class="text-zinc-500">{{ brand.footer.closingTag }}</p>
+          <p class="text-zinc-400">{{ brand.footer.closingTag }}</p>
         </div>
       </div>
     </footer>

@@ -29,7 +29,7 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
     id: 'medallo-stunt',
     name: 'MEDALLO STUNT',
     description: 'Azul eléctrico + cromo hielo sobre negro asfalto (estilo DT / calle)',
-    primary: '#3b82f6',
+    primary: '#2563eb',
     secondary: '#38bdf8',
     surfaceBg: '#06070a'
   },
@@ -45,7 +45,7 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
     id: 'barrio-nocturno',
     name: 'BARRIO NOCTURNO',
     description: 'Violeta eléctrico + azul hielo estilo noche en Medallo',
-    primary: '#8b5cf6',
+    primary: '#7c3aed',
     secondary: '#38bdf8',
     surfaceBg: '#07060d'
   },
@@ -61,19 +61,19 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
 
 export const DEFAULT_THEME_CONFIG: StoreThemeConfig = {
   presetId: 'medallo-stunt',
-  primary: '#3b82f6',
+  primary: '#2563eb',
   secondary: '#38bdf8',
   surfaceBg: '#06070a',
-  heroBannerUrl: '/assets/banners/stunt-banner.jpg',
-  lateralImageUrl: '/assets/banners/pique-dt.png',
+  heroBannerUrl: '/assets/banners/stunt-banner.webp',
+  lateralImageUrl: '/assets/banners/pique-dt.webp',
   lateralBgColor: '#06070a',
   lateralTextColor: '#38bdf8',
   showLaterals: true,
   bannerHeadline: 'PIQUES · DT · GORRAS · SNEAKERS // MEDELLÍN'
 };
 
-/** Determina si un color hex es claro (luminancia relativa WCAG > 0.5) para usar letra negra. */
-export function isLightColor(hex: string): boolean {
+/** Calcula luminancia relativa real según estándar WCAG 2.1 (sRGB linearizado). */
+function relativeLuminance(hex: string): number {
   const clean = hex.replace('#', '').trim();
   const full =
     clean.length === 3
@@ -82,12 +82,21 @@ export function isLightColor(hex: string): boolean {
           .map((c) => c + c)
           .join('')
       : clean;
-  if (!/^[0-9a-fA-F]{6}$/.test(full)) return false;
-  const r = Number.parseInt(full.slice(0, 2), 16) / 255;
-  const g = Number.parseInt(full.slice(2, 4), 16) / 255;
-  const b = Number.parseInt(full.slice(4, 6), 16) / 255;
-  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return luminance > 0.52;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return 0;
+  const linear = (channel: number): number =>
+    channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+  const r = linear(Number.parseInt(full.slice(0, 2), 16) / 255);
+  const g = linear(Number.parseInt(full.slice(2, 4), 16) / 255);
+  const b = linear(Number.parseInt(full.slice(4, 6), 16) / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Determina si un color hex ofrece mayor contraste WCAG 2.1 con texto negro (#09090b) que con blanco. */
+export function isLightColor(hex: string): boolean {
+  const lum = relativeLuminance(hex);
+  const whiteContrast = (1.0 + 0.05) / (lum + 0.05);
+  const darkContrast = (lum + 0.05) / (relativeLuminance('#09090b') + 0.05);
+  return darkContrast > whiteContrast;
 }
 
 export function getContrastText(hex: string): '#09090b' | '#ffffff' {
@@ -169,10 +178,26 @@ export class ThemeConfigService {
       const raw = localStorage.getItem(THEME_STORAGE_KEY);
       if (!raw) return { ...DEFAULT_THEME_CONFIG };
       const parsed = JSON.parse(raw) as Partial<StoreThemeConfig>;
-      return {
+      const merged: StoreThemeConfig = {
         ...DEFAULT_THEME_CONFIG,
         ...parsed
       };
+      // Migrar automáticamente tonos previos con contraste < 4.5:1 y banners a WebP
+      if (merged.presetId === 'medallo-stunt' && merged.primary.toLowerCase() === '#3b82f6') {
+        merged.primary = '#2563eb';
+      }
+      if (merged.presetId === 'barrio-nocturno' && merged.primary.toLowerCase() === '#8b5cf6') {
+        merged.primary = '#7c3aed';
+      }
+      if (merged.heroBannerUrl === '/assets/banners/stunt-banner.jpg') {
+        merged.heroBannerUrl = '/assets/banners/stunt-banner.webp';
+      } else if (merged.heroBannerUrl === '/assets/banners/pique-dt.png') {
+        merged.heroBannerUrl = '/assets/banners/pique-dt.webp';
+      }
+      if (merged.lateralImageUrl === '/assets/banners/pique-dt.png') {
+        merged.lateralImageUrl = '/assets/banners/pique-dt.webp';
+      }
+      return merged;
     } catch {
       return { ...DEFAULT_THEME_CONFIG };
     }

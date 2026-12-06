@@ -84,6 +84,14 @@ export function parseStockType(raw: string | null | undefined): StockType {
   return raw?.trim().toUpperCase() === 'BAJO_PEDIDO' ? 'BAJO_PEDIDO' : 'EN_SITIO';
 }
 
+export function normalizeAssetUrl(raw: string): string {
+  const trimmed = (raw ?? '').trim();
+  if (trimmed.startsWith('/assets/products/') && trimmed.endsWith('.jpg')) {
+    return `${trimmed.slice(0, -4)}.webp`;
+  }
+  return trimmed;
+}
+
 export function mapProductRow(row: ProductRow): Product {
   const price = typeof row.price === 'string' ? Number.parseFloat(row.price) : row.price;
   const rawCost =
@@ -116,7 +124,7 @@ export function mapProductRow(row: ProductRow): Product {
     stockQuantity,
     category: row.category?.trim() || 'GENERAL',
     sizes: parseSizes(row.sizes),
-    imageUrl: row.image_url,
+    imageUrl: normalizeAssetUrl(row.image_url),
     available: row.available !== false,
     featured: !!row.featured,
     stockType,

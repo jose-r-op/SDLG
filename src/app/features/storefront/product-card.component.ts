@@ -30,7 +30,7 @@ import { CartService } from '../../core/services/cart.service';
           <div class="skeleton-dark absolute inset-0" aria-hidden="true"></div>
         }
         @if (imageFailed()) {
-          <div class="absolute inset-0 flex items-center justify-center font-mono text-xs text-zinc-500">
+          <div class="absolute inset-0 flex items-center justify-center font-mono text-xs text-zinc-400">
             // SIN FOTO
           </div>
         } @else {

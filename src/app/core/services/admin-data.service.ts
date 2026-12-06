@@ -19,6 +19,12 @@ import { DEMO_PRODUCTS_STORAGE_KEY, SupabaseService } from './supabase.service';
 
 const ADMIN_PRODUCT_COLUMNS =
   'id, name, description, price, cost_price, stock_quantity, category, sizes, image_url, available, featured, stock_type, delivery_time, badge, tagline, symbol, brand_name, quality_label, supplier_code, created_at';
+const ADMIN_CUSTOMER_COLUMNS =
+  'id, name, phone, instagram, neighborhood, address, segment, preferred_size, notes, total_spent, orders_count, last_order_at, created_at';
+const ADMIN_CASH_COLUMNS =
+  'id, type, category, description, amount, payment_method, customer_id, occurred_at, created_at';
+const ADMIN_SUPPLIER_COLUMNS =
+  'id, name, city, contact_phone, reliability_pct, quality_rating, supplied_categories, lead_time_days, shipping_cost, min_order_units, price_factor, specialty, notes, created_at';
 
 const DEMO_PRODUCTS_KEY = DEMO_PRODUCTS_STORAGE_KEY;
 const DEMO_CUSTOMERS_KEY = 'lagrassa_admin_customers_v1';
@@ -60,10 +66,23 @@ export class AdminDataService {
           .from('products')
           .select(ADMIN_PRODUCT_COLUMNS)
           .order('featured', { ascending: false })
-          .order('created_at', { ascending: false }),
-        client.from('customers').select('*').order('total_spent', { ascending: false }),
-        client.from('cash_movements').select('*').order('occurred_at', { ascending: false }),
-        client.from('suppliers').select('*').order('reliability_pct', { ascending: false })
+          .order('created_at', { ascending: false })
+          .limit(500),
+        client
+          .from('customers')
+          .select(ADMIN_CUSTOMER_COLUMNS)
+          .order('total_spent', { ascending: false })
+          .limit(500),
+        client
+          .from('cash_movements')
+          .select(ADMIN_CASH_COLUMNS)
+          .order('occurred_at', { ascending: false })
+          .limit(500),
+        client
+          .from('suppliers')
+          .select(ADMIN_SUPPLIER_COLUMNS)
+          .order('reliability_pct', { ascending: false })
+          .limit(200)
       ]);
 
       if (prodRes.error) throw prodRes.error;
@@ -305,23 +324,57 @@ export class AdminDataService {
     }
   }
 
+  private async compressToWebp(file: File, maxWidth = 900, quality = 0.78): Promise<Blob> {
+    if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') {
+      return file;
+    }
+    try {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, maxWidth / bitmap.width);
+      const width = Math.max(1, Math.round(bitmap.width * scale));
+      const height = Math.max(1, Math.round(bitmap.height * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        bitmap.close();
+        return file;
+      }
+      ctx.drawImage(bitmap, 0, 0, width, height);
+      bitmap.close();
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), 'image/webp', quality)
+      );
+      return blob ?? file;
+    } catch {
+      return file;
+    }
+  }
+
   async uploadProductImage(file: File): Promise<string | null> {
+    const optimized = await this.compressToWebp(file);
+
     if (this.auth.isDemoMode()) {
       return new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null);
         reader.onerror = () => resolve(null);
-        reader.readAsDataURL(file);
+        reader.readAsDataURL(optimized);
       });
     }
 
     try {
       const client = await this.auth.getAuthenticatedClient();
-      const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const isWebp = optimized.type === 'image/webp';
+      const ext = isWebp ? 'webp' : file.name.split('.').pop()?.toLowerCase() || 'jpg';
       const path = `drop-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
-      const { error } = await client.storage.from('products').upload(path, file, {
-        cacheControl: '86400',
-        upsert: true
+      const { error } = await client.storage.from('products').upload(path, optimized, {
+        contentType: isWebp ? 'image/webp' : file.type || 'image/jpeg',
+        cacheControl: '31536000',
+        upsert: false
       });
       if (error) throw error;
       const { data } = client.storage.from('products').getPublicUrl(path);

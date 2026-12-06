@@ -120,7 +120,7 @@ import { THEME_PRESETS, ThemeConfigService } from '../../core/services/theme-con
               <input
                 [value]="theme.config().heroBannerUrl"
                 (input)="theme.updateTheme({ heroBannerUrl: $any($event.target).value })"
-                placeholder="/assets/banners/stunt-banner.jpg o https://.../pique.gif"
+                placeholder="/assets/banners/stunt-banner.webp o https://.../pique.gif"
                 class="rounded-lg border border-white/10 bg-[#0d1017] px-3 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
               />
             </label>
@@ -128,14 +128,14 @@ import { THEME_PRESETS, ThemeConfigService } from '../../core/services/theme-con
             <div class="flex flex-wrap gap-2">
               <button
                 type="button"
-                (click)="theme.updateTheme({ heroBannerUrl: '/assets/banners/stunt-banner.jpg' })"
+                (click)="theme.updateTheme({ heroBannerUrl: '/assets/banners/stunt-banner.webp' })"
                 class="rounded border border-white/15 bg-[#0d1017] px-2.5 py-1.5 text-[10px] font-bold uppercase text-zinc-200 hover:border-sky-400"
               >
                 USAR COLLAGE IG STUNT
               </button>
               <button
                 type="button"
-                (click)="theme.updateTheme({ heroBannerUrl: '/assets/banners/pique-dt.png' })"
+                (click)="theme.updateTheme({ heroBannerUrl: '/assets/banners/pique-dt.webp' })"
                 class="rounded border border-white/15 bg-[#0d1017] px-2.5 py-1.5 text-[10px] font-bold uppercase text-zinc-200 hover:border-sky-400"
               >
                 USAR PIQUE DT NOCHE
@@ -204,7 +204,7 @@ import { THEME_PRESETS, ThemeConfigService } from '../../core/services/theme-con
             <div class="flex flex-wrap gap-2">
               <button
                 type="button"
-                (click)="theme.updateTheme({ lateralImageUrl: '/assets/banners/pique-dt.png' })"
+                (click)="theme.updateTheme({ lateralImageUrl: '/assets/banners/pique-dt.webp' })"
                 class="rounded border border-white/15 bg-[#0d1017] px-2.5 py-1.5 text-[10px] font-bold uppercase text-zinc-200 hover:border-sky-400"
               >
                 PIQUE DT NOCHE

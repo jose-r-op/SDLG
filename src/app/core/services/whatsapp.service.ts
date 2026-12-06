@@ -59,7 +59,8 @@ export class WhatsappService {
       '👕 *PRENDAS:*',
       ...items.map((item) => {
         const tag = formatStockTag(item.product);
-        const subtotal = formatPrice(item.product.price * item.quantity);
+        const subtotalCents = Math.round(item.product.price * 100) * item.quantity;
+        const subtotal = formatPrice(subtotalCents / 100);
         return `• ${item.quantity}x ${item.product.name} (Talla: ${item.selectedSize}) ${tag} — ${subtotal}`;
       }),
       '',
@@ -70,11 +71,27 @@ export class WhatsappService {
       lines.push('', `📝 *Notas:* ${notes}`);
     }
 
+    lines.push('', '_Sujeto a confirmación final de stock y precio en tienda._');
+
     return lines.join('\n');
   }
 
   buildWhatsAppUrl(form: OrderCheckoutForm, items: CartItem[], total: number): string {
-    return `https://wa.me/${this.targetNumber}?text=${encodeURIComponent(this.buildMessage(form, items, total))}`;
+    const base = `https://wa.me/${this.targetNumber}?text=`;
+    const fullUrl = `${base}${encodeURIComponent(this.buildMessage(form, items, total))}`;
+    if (fullUrl.length <= 3500) return fullUrl;
+
+    const compact = [
+      `🔥 *NUEVO PEDIDO - ${BRAND_CONFIG.name}*`,
+      `👤 *Cliente:* ${clean(form.customerName)}`,
+      `📦 *Modalidad:* ${form.deliveryMode === 'DOMICILIO' ? BRAND_CONFIG.cart.deliveryLabel : BRAND_CONFIG.cart.pickupLabel}`,
+      ...(form.deliveryMode === 'DOMICILIO' && clean(form.address) ? [`📍 *Dirección:* ${clean(form.address)}`] : []),
+      `👕 *Resumen:* ${items.reduce((a, i) => a + i.quantity, 0)} prendas (${items.length} refs.)`,
+      `💰 *TOTAL ESTIMADO: ${formatPrice(total)}*`,
+      '',
+      '_Pedido extenso: te paso el detalle completo por aquí._'
+    ].join('\n');
+    return `${base}${encodeURIComponent(compact)}`;
   }
 
   /**

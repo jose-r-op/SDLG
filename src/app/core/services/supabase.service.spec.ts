@@ -42,6 +42,28 @@ describe('SupabaseService', () => {
     expect(isSupabaseConfigured('https://real-project.supabase.co', 'sb_publishable_123')).toBeTrue();
   });
 
+  it('keeps public storefront free of Realtime WebSockets for high-concurrency traffic', async () => {
+    await service.startRealtimeSync();
+    expect(service.realtimeState()).toBe('demo');
+  });
+
+  it('supports paginated loadMoreProducts() in slices without duplicates', async () => {
+    const oversized = Array.from({ length: 28 }, (_, i) => ({
+      ...DEMO_PRODUCTS[0],
+      id: 100 + i,
+      name: `ITEM ${i}`
+    }));
+    localStorage.setItem(DEMO_PRODUCTS_STORAGE_KEY, JSON.stringify(oversized));
+
+    await service.loadProducts();
+    expect(service.products().length).toBe(24);
+    expect(service.hasMore()).toBeTrue();
+
+    await service.loadMoreProducts();
+    expect(service.products().length).toBe(28);
+    expect(service.hasMore()).toBeFalse();
+  });
+
   it('applies Realtime INSERT, UPDATE and DELETE payloads cleanly', () => {
     const row1: ProductRow = {
       id: 101,

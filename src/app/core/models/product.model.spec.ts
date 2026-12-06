@@ -126,4 +126,21 @@ describe('product.model', () => {
     expect(getContrastText('#06070a')).toBe('#ffffff');
     expect(getContrastText('#2563eb')).toBe('#ffffff');
   });
+
+  it('normalizes legacy local .jpg product URLs to .webp', () => {
+    const row: ProductRow = {
+      id: 55,
+      name: 'LEGACY SNEAKER',
+      description: null,
+      price: 250000,
+      category: 'ZAPATOS',
+      sizes: '40',
+      image_url: '/assets/products/sneaker-osiris.jpg',
+      available: true,
+      featured: false,
+      stock_type: 'EN_SITIO',
+      created_at: '2026-12-01T00:00:00Z'
+    };
+    expect(mapProductRow(row).imageUrl).toBe('/assets/products/sneaker-osiris.webp');
+  });
 });
